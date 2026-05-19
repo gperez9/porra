@@ -62,7 +62,7 @@ export function PredictionForm({
       ) : null}
 
       <button
-        className="action-primary disabled:cursor-wait disabled:opacity-70"
+        className="action-primary w-full disabled:cursor-wait disabled:opacity-70 sm:w-auto"
         disabled={disabled || isPending}
         type="submit"
       >

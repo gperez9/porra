@@ -23,13 +23,13 @@ export default async function PredictionsPage() {
         </div>
 
         {blockReason ? (
-          <span className="action-secondary min-h-10 px-3 text-[var(--muted)]">
+          <span className="action-secondary min-h-10 w-full px-3 text-[var(--muted)] sm:w-auto">
             <Lock aria-hidden="true" size={18} />
             Pausadas
           </span>
         ) : (
           <Link
-            className="action-primary min-h-10 px-3"
+            className="action-primary min-h-10 w-full px-3 sm:w-auto"
             href="/predictions/new"
           >
             <FilePlus2 aria-hidden="true" size={18} />
@@ -66,7 +66,7 @@ export default async function PredictionsPage() {
         <section className="grid gap-3 py-8">
           {predictions.map((prediction) => (
             <Link
-              className="panel flex items-center justify-between gap-4 rounded-lg p-4 transition hover:-translate-y-0.5"
+              className="panel flex items-start justify-between gap-4 rounded-lg p-4 transition hover:-translate-y-0.5 sm:items-center"
               href={`/predictions/${prediction.id}`}
               key={prediction.id}
             >

@@ -5,9 +5,9 @@ import {
   findPredictionGroupEditorData,
   getTournamentEditBlockReason
 } from "@/data/repositories/predictions.repo";
-import { GroupsDraftRuntime } from "./groups-draft-runtime";
 import { GroupPredictionEditor } from "./group-prediction-editor";
 import { GroupsScrollRestorer } from "./groups-scroll-restorer";
+import { PredictionSubnav } from "@/features/prediction-wizard/prediction-subnav";
 
 type PredictionGroupsPageProps = {
   params: Promise<{
@@ -33,8 +33,7 @@ export default async function PredictionGroupsPage({
   );
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-6xl flex-col px-5 py-8 sm:px-8 lg:px-10">
-      <GroupsDraftRuntime predictionId={predictionId} />
+    <main className="app-shell flex max-w-6xl flex-col">
       <GroupsScrollRestorer predictionId={predictionId} />
       <header className="border-b border-[var(--border)] pb-5">
         <Link
@@ -55,8 +54,10 @@ export default async function PredictionGroupsPage({
         ) : null}
       </header>
 
+      <PredictionSubnav activeSection="groups" predictionId={predictionId} />
+
       {data.qualificationSummary ? (
-        <section className="grid gap-5 py-6 md:grid-cols-2">
+        <section className="grid gap-4 py-6 sm:gap-5 md:grid-cols-2">
           <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
             <h2 className="text-lg font-bold">Clasificados directos</h2>
             <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
@@ -75,7 +76,7 @@ export default async function PredictionGroupsPage({
         </section>
       ) : null}
 
-      <div className="grid gap-5 py-6">
+      <div className="grid gap-4 py-6 sm:gap-5">
         {data.groups.map((group) => (
           <GroupPredictionEditor
             group={group}
@@ -88,7 +89,7 @@ export default async function PredictionGroupsPage({
 
       <nav className="border-t border-[var(--border)] py-6">
         <Link
-          className="inline-flex min-h-11 items-center rounded-md border border-[var(--border)] bg-[var(--surface)] px-4 text-sm font-semibold hover:bg-[var(--surface-strong)]"
+          className="inline-flex min-h-11 w-full items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] px-4 text-sm font-semibold hover:bg-[var(--surface-strong)] sm:w-auto"
           href={`/predictions/${predictionId}`}
         >
           Volver

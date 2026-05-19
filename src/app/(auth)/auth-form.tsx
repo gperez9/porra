@@ -64,7 +64,7 @@ export function AuthForm({ action, submitLabel }: AuthFormProps) {
       ) : null}
 
       <button
-        className="action-primary disabled:cursor-wait disabled:opacity-70"
+        className="action-primary w-full disabled:cursor-wait disabled:opacity-70"
         disabled={isPending}
         type="submit"
       >

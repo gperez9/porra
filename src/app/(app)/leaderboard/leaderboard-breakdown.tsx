@@ -14,7 +14,7 @@ export function LeaderboardBreakdown({
   categoryOrder
 }: LeaderboardBreakdownProps) {
   return (
-    <div className="mt-4 grid gap-3 text-sm md:grid-cols-4">
+    <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2 xl:grid-cols-4">
       {categoryOrder.map((category) => {
         const item = normalizeBreakdownItem(entry.breakdown, category);
         const details = entry.details[category];

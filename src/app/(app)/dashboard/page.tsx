@@ -30,14 +30,17 @@ export default async function DashboardPage() {
         </div>
 
         <form action={logoutAction}>
-          <button className="action-secondary min-h-10 px-3" type="submit">
+          <button
+            className="action-secondary w-full min-h-10 px-3 sm:w-auto"
+            type="submit"
+          >
             <LogOut aria-hidden="true" size={17} />
             Salir
           </button>
         </form>
       </header>
 
-      <section className="grid content-start gap-5 py-8 md:grid-cols-4">
+      <section className="grid content-start gap-4 py-6 sm:gap-5 sm:py-8 md:grid-cols-4">
         <div className="panel rounded-lg p-5 md:col-span-2">
           <div className="icon-tile mb-4 size-10">
             <Trophy aria-hidden="true" size={22} />
@@ -46,7 +49,7 @@ export default async function DashboardPage() {
           <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">
             Gestiona tus borradores y prepara varias versiones de tu porra.
           </p>
-          <div className="mt-5 flex flex-wrap gap-3">
+          <div className="mt-5 grid gap-3 sm:flex sm:flex-wrap">
             {blockReason ? null : (
               <Link
                 className="action-primary min-h-10 px-3"
@@ -119,7 +122,7 @@ export default async function DashboardPage() {
 
       <section className="grid gap-5 pb-8 lg:grid-cols-[1fr_20rem]">
         <div>
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="mb-3 flex flex-col items-start justify-between gap-2 sm:flex-row sm:items-center sm:gap-3">
             <h2 className="text-xl font-bold">Tus predicciones</h2>
             <Link
               className="text-sm font-semibold text-[var(--accent-strong)]"

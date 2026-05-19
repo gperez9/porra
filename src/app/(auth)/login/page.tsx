@@ -8,7 +8,7 @@ export default async function LoginPage() {
 
   return (
     <main className="app-shell flex max-w-md flex-col justify-center">
-      <section className="panel rounded-lg p-6">
+      <section className="panel rounded-lg p-5 sm:p-6">
         <h1 className="text-2xl font-bold">Entrar</h1>
         <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
           Accede con tu usuario para continuar tu porra.

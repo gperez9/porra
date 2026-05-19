@@ -34,8 +34,11 @@ export default async function LeaderboardPage() {
             reales o recalculo, las predicciones aparecen con 0 puntos.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <Link className="action-secondary min-h-10 px-3" href="/dashboard">
+        <div className="page-actions">
+          <Link
+            className="action-secondary min-h-10 w-full px-3 sm:w-auto"
+            href="/dashboard"
+          >
             <Home aria-hidden="true" size={17} />
             Pantalla principal
           </Link>
@@ -58,11 +61,11 @@ export default async function LeaderboardPage() {
           </div>
         </section>
       ) : (
-        <section className="grid gap-3 py-8">
+        <section className="grid gap-3 py-6 sm:py-8">
           {leaderboard.map((entry) => (
             <article className="panel rounded-lg p-4" key={entry.predictionId}>
-              <div className="grid gap-4 md:grid-cols-[4rem_1fr_auto] md:items-center">
-                <div className="text-3xl font-bold text-[var(--accent-strong)]">
+              <div className="grid gap-3 sm:grid-cols-[4rem_1fr_auto] sm:items-center sm:gap-4">
+                <div className="text-2xl font-bold text-[var(--accent-strong)] sm:text-3xl">
                   #{entry.rank}
                 </div>
                 <div>
@@ -74,7 +77,7 @@ export default async function LeaderboardPage() {
                     <span className="status-pill">{entry.status}</span>
                   </p>
                 </div>
-                <div className="text-left md:text-right">
+                <div className="rounded-md bg-[var(--surface-strong)] p-3 text-left sm:bg-transparent sm:p-0 sm:text-right">
                   <p className="text-2xl font-bold">{entry.totalPoints}</p>
                   <p className="text-xs font-semibold uppercase text-[var(--muted)]">
                     puntos
