@@ -96,7 +96,7 @@ export function KnockoutPredictionEditor({
   return (
     <form
       action={formAction}
-      className="grid gap-8 py-6"
+      className="grid gap-6 py-6 sm:gap-8"
       onReset={(event) => event.preventDefault()}
     >
       <input name="predictionId" type="hidden" value={predictionId} />
@@ -112,9 +112,16 @@ export function KnockoutPredictionEditor({
 
         return (
           <section className="grid gap-3" key={stage}>
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="text-xl font-bold">{stageLabels[stage]}</h2>
-              <span className="text-sm font-semibold text-[var(--muted)]">
+            <div className="flex items-center justify-between gap-3 rounded-lg bg-[var(--surface-strong)] px-4 py-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-[var(--accent-strong)]">
+                  Ronda
+                </p>
+                <h2 className="text-lg font-bold sm:text-xl">
+                  {stageLabels[stage]}
+                </h2>
+              </div>
+              <span className="status-pill">
                 {stageMatches.filter((match) => match.qualifiedTeamId).length}/
                 {stageMatches.length}
               </span>
@@ -154,7 +161,7 @@ export function KnockoutPredictionEditor({
 
       {readOnly ? null : (
         <button
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-[var(--accent)] px-4 text-sm font-semibold text-white hover:bg-[var(--accent-strong)] disabled:cursor-wait disabled:opacity-70 sm:justify-self-start"
+          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-[var(--accent)] px-4 text-sm font-semibold text-white hover:bg-[var(--accent-strong)] disabled:cursor-wait disabled:opacity-70 sm:w-auto sm:justify-self-start"
           disabled={isPending}
           type="submit"
         >
@@ -197,71 +204,48 @@ function KnockoutMatchRow({
     >
       <input name="matchId" type="hidden" value={match.id} />
 
-      <div className="grid gap-3 lg:grid-cols-[5rem_1fr_4.5rem_4.5rem_1fr_12rem] lg:items-center">
+      <div className="grid gap-4 lg:grid-cols-[5rem_1fr_4.5rem_4.5rem_1fr_12rem] lg:items-center lg:gap-3">
         <span className="text-xs font-semibold text-[var(--muted)]">
           {match.matchNo}
         </span>
 
-        <TeamLabel
-          className="font-medium"
-          flagCode={match.homeTeam?.flagCode}
-          name={match.homeTeam?.name ?? match.homeSource}
-        />
+        <div className="grid gap-2 lg:contents">
+          <KnockoutTeamScore
+            disabled={readOnly || !match.ready}
+            flagCode={match.homeTeam?.flagCode}
+            inputName={`homeGoals:${match.id}`}
+            onInput={(homeGoalsValue) => {
+              onMatchChange(match.id, (currentMatch) =>
+                withUpdatedScores(
+                  currentMatch,
+                  homeGoalsValue,
+                  currentMatch.awayGoalsValue
+                )
+              );
+            }}
+            teamName={match.homeTeam?.name ?? match.homeSource}
+            value={match.homeGoalsValue}
+          />
+          <KnockoutTeamScore
+            align="right"
+            disabled={readOnly || !match.ready}
+            flagCode={match.awayTeam?.flagCode}
+            inputName={`awayGoals:${match.id}`}
+            onInput={(awayGoalsValue) => {
+              onMatchChange(match.id, (currentMatch) =>
+                withUpdatedScores(
+                  currentMatch,
+                  currentMatch.homeGoalsValue,
+                  awayGoalsValue
+                )
+              );
+            }}
+            teamName={match.awayTeam?.name ?? match.awaySource}
+            value={match.awayGoalsValue}
+          />
+        </div>
 
-        <input
-          aria-label={`${match.homeTeam?.name ?? match.homeSource} goles`}
-          className="min-h-10 w-full rounded-md border border-[var(--border)] px-2 text-center text-base outline-none focus:border-[var(--accent)] disabled:bg-[var(--surface-strong)]"
-          data-score-field="home"
-          disabled={readOnly || !match.ready}
-          inputMode="numeric"
-          min={0}
-          name={`homeGoals:${match.id}`}
-          onInput={(event) => {
-            const homeGoalsValue = event.currentTarget.value;
-            onMatchChange(match.id, (currentMatch) =>
-              withUpdatedScores(
-                currentMatch,
-                homeGoalsValue,
-                currentMatch.awayGoalsValue
-              )
-            );
-          }}
-          pattern="[0-9]*"
-          type="number"
-          value={match.homeGoalsValue}
-        />
-
-        <input
-          aria-label={`${match.awayTeam?.name ?? match.awaySource} goles`}
-          className="min-h-10 w-full rounded-md border border-[var(--border)] px-2 text-center text-base outline-none focus:border-[var(--accent)] disabled:bg-[var(--surface-strong)]"
-          data-score-field="away"
-          disabled={readOnly || !match.ready}
-          inputMode="numeric"
-          min={0}
-          name={`awayGoals:${match.id}`}
-          onInput={(event) => {
-            const awayGoalsValue = event.currentTarget.value;
-            onMatchChange(match.id, (currentMatch) =>
-              withUpdatedScores(
-                currentMatch,
-                currentMatch.homeGoalsValue,
-                awayGoalsValue
-              )
-            );
-          }}
-          pattern="[0-9]*"
-          type="number"
-          value={match.awayGoalsValue}
-        />
-
-        <TeamLabel
-          align="right"
-          className="font-medium lg:text-right"
-          flagCode={match.awayTeam?.flagCode}
-          name={match.awayTeam?.name ?? match.awaySource}
-        />
-
-        <label className="grid gap-1">
+        <label className="grid gap-1 rounded-md bg-[var(--surface-soft)] p-3 lg:order-6 lg:bg-transparent lg:p-0">
           <span className="sr-only">Clasificado {match.matchNo}</span>
           {!canChooseQualifiedTeam ? (
             <input
@@ -273,7 +257,7 @@ function KnockoutMatchRow({
           <select
             aria-describedby={`qualified-hint-${match.id}`}
             aria-label={`Clasificado ${match.matchNo}`}
-            className="min-h-10 w-full rounded-md border border-[var(--border)] bg-white px-2 text-sm outline-none focus:border-[var(--accent)] disabled:bg-[var(--surface-strong)]"
+            className="min-h-11 w-full rounded-md border border-[var(--border)] bg-white px-2 text-sm outline-none focus:border-[var(--accent)] disabled:bg-[var(--surface-strong)] lg:min-h-10"
             data-qualified-select
             disabled={!canChooseQualifiedTeam}
             name={canChooseQualifiedTeam ? qualifiedInputName : undefined}
@@ -305,7 +289,7 @@ function KnockoutMatchRow({
             ) : null}
           </select>
           <span
-            className="text-xs text-[var(--muted)]"
+            className="text-xs leading-5 text-[var(--muted)]"
             data-qualified-hint
             id={`qualified-hint-${match.id}`}
           >
@@ -314,6 +298,54 @@ function KnockoutMatchRow({
         </label>
       </div>
     </article>
+  );
+}
+
+function KnockoutTeamScore({
+  align = "left",
+  disabled,
+  flagCode,
+  inputName,
+  onInput,
+  teamName,
+  value
+}: {
+  align?: "left" | "right";
+  disabled: boolean;
+  flagCode?: string | null;
+  inputName: string;
+  onInput: (value: string) => void;
+  teamName: string;
+  value: string;
+}) {
+  return (
+    <div className="grid grid-cols-[1fr_4.5rem] items-center gap-3 lg:contents">
+      <TeamLabel
+        align={align}
+        className={[
+          "font-medium",
+          align === "right" ? "lg:order-5 lg:text-right" : "lg:order-2"
+        ].join(" ")}
+        flagCode={flagCode}
+        name={teamName}
+      />
+      <input
+        aria-label={`${teamName} goles`}
+        className={[
+          "min-h-11 w-full rounded-md border border-[var(--border)] px-2 text-center text-base outline-none focus:border-[var(--accent)] disabled:bg-[var(--surface-strong)] lg:min-h-10",
+          align === "right" ? "lg:order-4" : "lg:order-3"
+        ].join(" ")}
+        data-score-field={align === "right" ? "away" : "home"}
+        disabled={disabled}
+        inputMode="numeric"
+        min={0}
+        name={inputName}
+        onInput={(event) => onInput(event.currentTarget.value)}
+        pattern="[0-9]*"
+        type="number"
+        value={value}
+      />
+    </div>
   );
 }
 

@@ -71,7 +71,7 @@ export function PredictionSummaryList({
             </dl>
           </div>
 
-          <div className="flex items-center justify-end gap-2 text-sm font-semibold text-[var(--accent-strong)]">
+          <div className="flex items-center justify-start gap-2 text-sm font-semibold text-[var(--accent-strong)] md:justify-end">
             Abrir
             <Pencil aria-hidden="true" size={18} />
           </div>

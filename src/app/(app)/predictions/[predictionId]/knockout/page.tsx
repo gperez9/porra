@@ -7,6 +7,7 @@ import {
   findPredictionKnockoutEditorData,
   getTournamentEditBlockReason
 } from "@/data/repositories/predictions.repo";
+import { PredictionSubnav } from "@/features/prediction-wizard/prediction-subnav";
 import { KnockoutPredictionEditor } from "./knockout-prediction-editor";
 
 type PredictionKnockoutPageProps = {
@@ -35,7 +36,7 @@ export default async function PredictionKnockoutPage({
   );
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-6xl flex-col px-5 py-8 sm:px-8 lg:px-10">
+    <main className="app-shell flex max-w-6xl flex-col">
       <header className="border-b border-[var(--border)] pb-5">
         <Link
           className="text-sm font-semibold text-[var(--accent-strong)]"
@@ -54,6 +55,8 @@ export default async function PredictionKnockoutPage({
           </p>
         ) : null}
       </header>
+
+      <PredictionSubnav activeSection="knockout" predictionId={predictionId} />
 
       {data.ready ? (
         <>
@@ -88,7 +91,7 @@ export default async function PredictionKnockoutPage({
               {data.reason}
             </p>
             <Link
-              className="mt-5 inline-flex min-h-11 items-center rounded-md bg-[var(--accent)] px-4 text-sm font-semibold text-white hover:bg-[var(--accent-strong)]"
+              className="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-md bg-[var(--accent)] px-4 text-sm font-semibold text-white hover:bg-[var(--accent-strong)] sm:w-auto"
               href={`/predictions/${predictionId}/groups`}
             >
               Completar grupos
@@ -99,7 +102,7 @@ export default async function PredictionKnockoutPage({
 
       <nav className="border-t border-[var(--border)] py-6">
         <Link
-          className="inline-flex min-h-11 items-center rounded-md border border-[var(--border)] bg-[var(--surface)] px-4 text-sm font-semibold hover:bg-[var(--surface-strong)]"
+          className="inline-flex min-h-11 w-full items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] px-4 text-sm font-semibold hover:bg-[var(--surface-strong)] sm:w-auto"
           href={`/predictions/${predictionId}`}
         >
           Volver

@@ -13,6 +13,7 @@ import {
 } from "../actions";
 import { PredictionForm } from "../prediction-form";
 import { getPredictionStatusLabelFromResultCount } from "@/domain/predictions/dashboardSummary";
+import { PredictionSubnav } from "@/features/prediction-wizard/prediction-subnav";
 
 type PredictionDetailPageProps = {
   params: Promise<{
@@ -39,14 +40,17 @@ export default async function PredictionDetailPage({
   return (
     <main className="app-shell flex max-w-4xl flex-col">
       <header className="border-b border-[var(--border)] pb-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
           <Link
             className="text-sm font-semibold text-[var(--accent-strong)]"
             href="/predictions"
           >
             Mis predicciones
           </Link>
-          <Link className="action-secondary min-h-10 px-3" href="/dashboard">
+          <Link
+            className="action-secondary min-h-10 w-full px-3 sm:w-auto"
+            href="/dashboard"
+          >
             <Home aria-hidden="true" size={17} />
             Pantalla principal
           </Link>
@@ -68,7 +72,9 @@ export default async function PredictionDetailPage({
         ) : null}
       </header>
 
-      <section className="grid gap-5 py-8 md:grid-cols-2">
+      <PredictionSubnav activeSection="summary" predictionId={prediction.id} />
+
+      <section className="grid gap-4 py-6 sm:gap-5 sm:py-8 md:grid-cols-2">
         <div className="panel rounded-lg p-5 md:col-span-2">
           <h2 className="text-lg font-bold">Fase de grupos</h2>
           <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
@@ -115,7 +121,7 @@ export default async function PredictionDetailPage({
           </div>
         </div>
 
-        <div className="grid gap-5">
+        <div className="grid gap-4 sm:gap-5">
           <div className="panel rounded-lg p-5">
             <h2 className="text-lg font-bold">Duplicar</h2>
             <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
@@ -124,7 +130,7 @@ export default async function PredictionDetailPage({
             <form action={duplicatePredictionAction} className="mt-5">
               <input name="predictionId" type="hidden" value={prediction.id} />
               <button
-                className="action-secondary disabled:cursor-not-allowed disabled:opacity-60"
+                className="action-secondary w-full disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                 disabled={Boolean(blockReason)}
                 type="submit"
               >
@@ -150,7 +156,7 @@ export default async function PredictionDetailPage({
                   value={prediction.id}
                 />
                 <button
-                  className="inline-flex min-h-11 items-center gap-2 rounded-md bg-red-700 px-4 text-sm font-semibold text-white hover:bg-red-800"
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-red-700 px-4 text-sm font-semibold text-white hover:bg-red-800 sm:w-auto"
                   disabled={Boolean(blockReason)}
                   type="submit"
                 >

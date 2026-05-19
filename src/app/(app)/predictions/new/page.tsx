@@ -10,7 +10,7 @@ export default async function NewPredictionPage() {
 
   return (
     <main className="app-shell flex max-w-xl flex-col justify-center">
-      <section className="panel rounded-lg p-6">
+      <section className="panel rounded-lg p-5 sm:p-6">
         <p className="eyebrow">Nueva porra</p>
         <h1 className="mt-1 text-2xl font-bold">Crear prediccion</h1>
         <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
