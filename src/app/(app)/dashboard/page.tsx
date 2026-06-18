@@ -4,7 +4,8 @@ import {
   FilePlus2,
   LogOut,
   ShieldCheck,
-  Trophy
+  Trophy,
+  UserCog
 } from "lucide-react";
 import { requireUser } from "@/auth/guards";
 import { logoutAction } from "@/app/(auth)/actions";
@@ -72,12 +73,21 @@ export default async function DashboardPage() {
               Leaderboard
             </Link>
             {user.role === "ADMIN" ? (
-              <Link
-                className="action-secondary min-h-10 px-3"
-                href="/admin/results"
-              >
-                Admin resultados
-              </Link>
+              <>
+                <Link
+                  className="action-secondary min-h-10 px-3"
+                  href="/admin/users"
+                >
+                  <UserCog aria-hidden="true" size={17} />
+                  Gestión de usuarios
+                </Link>
+                <Link
+                  className="action-secondary min-h-10 px-3"
+                  href="/admin/results"
+                >
+                  Admin resultados
+                </Link>
+              </>
             ) : null}
           </div>
         </div>
