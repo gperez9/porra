@@ -13,6 +13,12 @@ export type PredictionScoringInput = {
   actualGroupResults: ScorableMatchResult[];
   predictedQualifiedForR32: string[];
   actualQualifiedForR32: string[];
+  predictedQualifiedForR16: string[];
+  actualQualifiedForR16: string[];
+  predictedQualifiedForQF: string[];
+  actualQualifiedForQF: string[];
+  predictedQualifiedForSF: string[];
+  actualQualifiedForSF: string[];
   predictedChampionId: string | null;
   actualChampionId: string | null;
 };
@@ -35,7 +41,34 @@ export function calculatePredictionScore(
   const breakdown = createEmptyBreakdown();
 
   scoreGroupResults(input, breakdown);
-  scoreQualifiedForR32(input, breakdown);
+  scoreQualifiedTeams(
+    input.predictedQualifiedForR32,
+    input.actualQualifiedForR32,
+    "qualifiedForR32",
+    input.rules.qualifiedForR32,
+    breakdown
+  );
+  scoreQualifiedTeams(
+    input.predictedQualifiedForR16,
+    input.actualQualifiedForR16,
+    "qualifiedForR16",
+    input.rules.qualifiedForR16,
+    breakdown
+  );
+  scoreQualifiedTeams(
+    input.predictedQualifiedForQF,
+    input.actualQualifiedForQF,
+    "qualifiedForQF",
+    input.rules.qualifiedForQF,
+    breakdown
+  );
+  scoreQualifiedTeams(
+    input.predictedQualifiedForSF,
+    input.actualQualifiedForSF,
+    "qualifiedForSF",
+    input.rules.qualifiedForSF,
+    breakdown
+  );
   scoreChampion(input, breakdown);
 
   return {
@@ -83,15 +116,18 @@ function scoreGroupResults(
   }
 }
 
-function scoreQualifiedForR32(
-  input: PredictionScoringInput,
+function scoreQualifiedTeams(
+  predictedTeamIds: string[],
+  actualTeamIds: string[],
+  category: ScoreCategory,
+  points: number,
   breakdown: ScoreBreakdown
 ) {
-  const predictedQualified = new Set(input.predictedQualifiedForR32);
+  const predictedQualified = new Set(predictedTeamIds);
 
-  for (const teamId of new Set(input.actualQualifiedForR32)) {
+  for (const teamId of new Set(actualTeamIds)) {
     if (predictedQualified.has(teamId)) {
-      addScore(breakdown, "qualifiedForR32", input.rules.qualifiedForR32);
+      addScore(breakdown, category, points);
     }
   }
 }
@@ -114,6 +150,9 @@ function createEmptyBreakdown(): ScoreBreakdown {
     groupExactScore: { count: 0, points: 0 },
     groupOutcome: { count: 0, points: 0 },
     qualifiedForR32: { count: 0, points: 0 },
+    qualifiedForR16: { count: 0, points: 0 },
+    qualifiedForQF: { count: 0, points: 0 },
+    qualifiedForSF: { count: 0, points: 0 },
     champion: { count: 0, points: 0 }
   };
 }
