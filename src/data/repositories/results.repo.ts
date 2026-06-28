@@ -2,21 +2,34 @@ import { db } from "@/data/db";
 import { calculateGroupStandings } from "@/domain/tournament/groupStandings";
 import {
   assertRoundOf32Complete,
-  buildRoundOf32Matches,
+  type ResolvedKnockoutMatch,
   resolveKnockoutBracket,
   validateKnockoutPrediction,
-  type KnockoutTemplateMatch,
-  type QualifiedGroupTeam,
-  type ThirdPlaceCombination
+  type KnockoutTemplateMatch
 } from "@/domain/tournament/knockoutBracket";
 import { rankThirdPlacedTeams } from "@/domain/tournament/thirdPlacedTeams";
 import type { GroupMatchResult } from "@/domain/tournament/types";
 import { recalculateAllPredictionScores } from "./scoring.repo";
 import { requireCurrentTournament } from "./tournament.repo";
-import thirdPlaceCombinationsSeed from "../../../prisma/seed/fifa-2026/third-place-combinations.json";
 
-const thirdPlaceCombinations =
-  thirdPlaceCombinationsSeed as ThirdPlaceCombination[];
+const officialActualRoundOf32Fixtures = [
+  { matchNo: "M73", homeFifaCode: "RSA", awayFifaCode: "CAN" },
+  { matchNo: "M74", homeFifaCode: "GER", awayFifaCode: "PAR" },
+  { matchNo: "M75", homeFifaCode: "NED", awayFifaCode: "MAR" },
+  { matchNo: "M76", homeFifaCode: "BRA", awayFifaCode: "JPN" },
+  { matchNo: "M77", homeFifaCode: "FRA", awayFifaCode: "SWE" },
+  { matchNo: "M78", homeFifaCode: "CIV", awayFifaCode: "NOR" },
+  { matchNo: "M79", homeFifaCode: "MEX", awayFifaCode: "ECU" },
+  { matchNo: "M80", homeFifaCode: "ENG", awayFifaCode: "COD" },
+  { matchNo: "M81", homeFifaCode: "USA", awayFifaCode: "BIH" },
+  { matchNo: "M82", homeFifaCode: "BEL", awayFifaCode: "SEN" },
+  { matchNo: "M83", homeFifaCode: "POR", awayFifaCode: "CRO" },
+  { matchNo: "M84", homeFifaCode: "ESP", awayFifaCode: "AUT" },
+  { matchNo: "M85", homeFifaCode: "SUI", awayFifaCode: "ALG" },
+  { matchNo: "M86", homeFifaCode: "ARG", awayFifaCode: "CPV" },
+  { matchNo: "M87", homeFifaCode: "COL", awayFifaCode: "GHA" },
+  { matchNo: "M88", homeFifaCode: "AUS", awayFifaCode: "EGY" }
+] as const;
 
 export type AdminResultInput = {
   matchId: string;
@@ -87,8 +100,7 @@ export async function findAdminResultsData() {
             stage: match.stage as KnockoutTemplateMatch["stage"]
           })),
           actualKnockoutResults,
-          teams,
-          qualificationSummary
+          teams
         )
       : {
           ready: false,
@@ -358,8 +370,8 @@ function buildKnockoutResults(
     name: string;
     shortName: string;
     flagCode: string;
-  }>,
-  qualificationSummary: QualificationSummary
+    fifaCode: string;
+  }>
 ) {
   const template = knockoutMatches.map((match) => ({
     matchNo: match.matchNo,
@@ -368,10 +380,9 @@ function buildKnockoutResults(
     awaySource: match.awaySource,
     order: match.order
   }));
-  const roundOf32Matches = buildRoundOf32Matches(
-    buildQualifiedTeams(qualificationSummary),
+  const roundOf32Matches = buildOfficialActualRoundOf32Matches(
     template,
-    thirdPlaceCombinations
+    teams
   );
 
   assertRoundOf32Complete(roundOf32Matches);
@@ -443,6 +454,46 @@ function buildKnockoutResults(
   };
 }
 
+function buildOfficialActualRoundOf32Matches(
+  template: KnockoutTemplateMatch[],
+  teams: Array<{
+    id: string;
+    fifaCode: string;
+  }>
+): ResolvedKnockoutMatch[] {
+  const fixtureByMatchNo = new Map<
+    string,
+    (typeof officialActualRoundOf32Fixtures)[number]
+  >(
+    officialActualRoundOf32Fixtures.map((fixture) => [
+      fixture.matchNo,
+      fixture
+    ])
+  );
+  const teamIdByFifaCode = new Map(
+    teams.map((team) => [team.fifaCode, team.id])
+  );
+
+  return template
+    .filter((match) => match.stage === "R32")
+    .sort((a, b) => a.order - b.order)
+    .map((match) => {
+      const fixture = fixtureByMatchNo.get(match.matchNo);
+
+      if (!fixture) {
+        throw new Error(
+          `Missing official Round of 32 fixture for ${match.matchNo}.`
+        );
+      }
+
+      return {
+        ...match,
+        homeTeamId: teamIdByFifaCode.get(fixture.homeFifaCode) ?? null,
+        awayTeamId: teamIdByFifaCode.get(fixture.awayFifaCode) ?? null
+      };
+    });
+}
+
 function buildQualificationSummary(
   groups: Array<{
     code: string;
@@ -495,25 +546,6 @@ function buildQualificationSummary(
       teamName: teamNameById.get(team.teamId) ?? team.teamId
     }))
   };
-}
-
-type QualificationSummary = ReturnType<typeof buildQualificationSummary>;
-
-function buildQualifiedTeams(
-  qualificationSummary: QualificationSummary
-): QualifiedGroupTeam[] {
-  return [
-    ...qualificationSummary.direct.map((team) => ({
-      groupCode: team.groupCode,
-      position: team.position as 1 | 2,
-      teamId: team.teamId
-    })),
-    ...qualificationSummary.bestThirds.map((team) => ({
-      groupCode: team.groupCode,
-      position: 3 as const,
-      teamId: team.teamId
-    }))
-  ];
 }
 
 function isCompleteGroupMatch(match: {
