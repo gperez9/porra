@@ -8,7 +8,10 @@ import { LeaderboardBreakdown } from "./leaderboard-breakdown";
 const categoryLabels = {
   groupExactScore: "Marcadores exactos",
   groupOutcome: "Signos de grupo",
-  qualifiedForR32: "Clasificados R32",
+  qualifiedForR32: "Dieciseisavos",
+  qualifiedForR16: "Octavos",
+  qualifiedForQF: "Cuartos",
+  qualifiedForSF: "Semifinales",
   champion: "Campeon"
 } as const;
 

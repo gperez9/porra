@@ -3,7 +3,7 @@ import { calculatePredictionScore } from "@/domain/scoring/scoringEngine";
 import { defaultScoringRules } from "@/domain/scoring/scoringRules";
 
 describe("scoring engine", () => {
-  it("scores exact group results, outcomes, R32 qualification and champion", () => {
+  it("scores exact group results, round qualifications and champion", () => {
     const score = calculatePredictionScore({
       rules: defaultScoringRules,
       actualGroupResults: [
@@ -18,6 +18,12 @@ describe("scoring engine", () => {
       ],
       actualQualifiedForR32: ["A", "B", "C"],
       predictedQualifiedForR32: ["A", "C", "D"],
+      actualQualifiedForR16: ["A", "B"],
+      predictedQualifiedForR16: ["A", "D"],
+      actualQualifiedForQF: ["A"],
+      predictedQualifiedForQF: ["A"],
+      actualQualifiedForSF: ["A"],
+      predictedQualifiedForSF: ["B"],
       actualChampionId: "A",
       predictedChampionId: "A"
     });
@@ -25,8 +31,11 @@ describe("scoring engine", () => {
     expect(score.breakdown.groupExactScore).toEqual({ count: 1, points: 3 });
     expect(score.breakdown.groupOutcome).toEqual({ count: 1, points: 1 });
     expect(score.breakdown.qualifiedForR32).toEqual({ count: 2, points: 4 });
-    expect(score.breakdown.champion).toEqual({ count: 1, points: 20 });
-    expect(score.totalPoints).toBe(28);
+    expect(score.breakdown.qualifiedForR16).toEqual({ count: 1, points: 3 });
+    expect(score.breakdown.qualifiedForQF).toEqual({ count: 1, points: 4 });
+    expect(score.breakdown.qualifiedForSF).toEqual({ count: 0, points: 0 });
+    expect(score.breakdown.champion).toEqual({ count: 1, points: 10 });
+    expect(score.totalPoints).toBe(25);
   });
 
   it("does not double count exact score as outcome", () => {
@@ -36,6 +45,12 @@ describe("scoring engine", () => {
       predictedGroupResults: [{ matchId: "M1", homeGoals: 3, awayGoals: 0 }],
       actualQualifiedForR32: [],
       predictedQualifiedForR32: [],
+      actualQualifiedForR16: [],
+      predictedQualifiedForR16: [],
+      actualQualifiedForQF: [],
+      predictedQualifiedForQF: [],
+      actualQualifiedForSF: [],
+      predictedQualifiedForSF: [],
       actualChampionId: null,
       predictedChampionId: null
     });
@@ -52,6 +67,12 @@ describe("scoring engine", () => {
       predictedGroupResults: [{ matchId: "M1", homeGoals: 3, awayGoals: 0 }],
       actualQualifiedForR32: [],
       predictedQualifiedForR32: ["A"],
+      actualQualifiedForR16: [],
+      predictedQualifiedForR16: ["A"],
+      actualQualifiedForQF: [],
+      predictedQualifiedForQF: ["A"],
+      actualQualifiedForSF: [],
+      predictedQualifiedForSF: ["A"],
       actualChampionId: null,
       predictedChampionId: "A"
     });

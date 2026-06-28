@@ -63,6 +63,12 @@ export async function recalculateAllPredictionScores() {
           actualGroupResults: actualData.actualGroupResults,
           predictedQualifiedForR32: predictionData.predictedQualifiedForR32,
           actualQualifiedForR32: actualData.actualQualifiedForR32,
+          predictedQualifiedForR16: predictionData.predictedQualifiedForR16,
+          actualQualifiedForR16: actualData.actualQualifiedForR16,
+          predictedQualifiedForQF: predictionData.predictedQualifiedForQF,
+          actualQualifiedForQF: actualData.actualQualifiedForQF,
+          predictedQualifiedForSF: predictionData.predictedQualifiedForSF,
+          actualQualifiedForSF: actualData.actualQualifiedForSF,
           predictedChampionId: predictionData.predictedChampionId,
           actualChampionId: actualData.actualChampionId
         })
@@ -209,19 +215,38 @@ async function buildLeaderboardDetails(
     }
   }
 
-  const predictedQualified = new Set(
-    predictionData.predictedQualifiedForR32.map((team) => team.teamId)
-  );
-
-  for (const team of actualData.qualifiedForR32) {
-    if (predictedQualified.has(team.teamId)) {
-      details.qualifiedForR32.push({
-        label: team.teamName,
-        description: "Clasificado a ronda de 32",
-        points: activeScoringRules.qualifiedForR32
-      });
-    }
-  }
+  addQualifiedDetails({
+    details,
+    category: "qualifiedForR32",
+    predictedTeams: predictionData.predictedQualifiedForR32,
+    actualTeams: actualData.qualifiedForR32,
+    description: "Clasificado a dieciseisavos",
+    points: activeScoringRules.qualifiedForR32
+  });
+  addQualifiedDetails({
+    details,
+    category: "qualifiedForR16",
+    predictedTeams: predictionData.predictedQualifiedForR16,
+    actualTeams: actualData.qualifiedForR16,
+    description: "Clasificado a octavos",
+    points: activeScoringRules.qualifiedForR16
+  });
+  addQualifiedDetails({
+    details,
+    category: "qualifiedForQF",
+    predictedTeams: predictionData.predictedQualifiedForQF,
+    actualTeams: actualData.qualifiedForQF,
+    description: "Clasificado a cuartos",
+    points: activeScoringRules.qualifiedForQF
+  });
+  addQualifiedDetails({
+    details,
+    category: "qualifiedForSF",
+    predictedTeams: predictionData.predictedQualifiedForSF,
+    actualTeams: actualData.qualifiedForSF,
+    description: "Clasificado a semifinales",
+    points: activeScoringRules.qualifiedForSF
+  });
 
   if (
     actualData.champion &&
@@ -240,37 +265,44 @@ async function buildLeaderboardDetails(
 
 async function buildActualLeaderboardData() {
   const tournament = await requireCurrentTournament();
-  const [actualGroupResults, groups, finalResult] = await Promise.all([
-    db.actualMatchResult.findMany({
-      where: { match: { tournamentId: tournament.id, stage: "GROUP" } },
-      include: {
-        match: {
-          include: {
-            homeTeam: true,
-            awayTeam: true
+  const [actualGroupResults, groups, actualKnockoutResults] = await Promise.all(
+    [
+      db.actualMatchResult.findMany({
+        where: { match: { tournamentId: tournament.id, stage: "GROUP" } },
+        include: {
+          match: {
+            include: {
+              homeTeam: true,
+              awayTeam: true
+            }
           }
         }
-      }
-    }),
-    db.group.findMany({
-      where: { tournamentId: tournament.id },
-      orderBy: { code: "asc" },
-      include: {
-        slots: {
-          orderBy: { slot: "asc" },
-          include: { team: true }
-        },
-        matches: {
-          where: { stage: "GROUP" },
-          include: { actualResult: true }
+      }),
+      db.group.findMany({
+        where: { tournamentId: tournament.id },
+        orderBy: { code: "asc" },
+        include: {
+          slots: {
+            orderBy: { slot: "asc" },
+            include: { team: true }
+          },
+          matches: {
+            where: { stage: "GROUP" },
+            include: { actualResult: true }
+          }
         }
-      }
-    }),
-    db.actualMatchResult.findFirst({
-      where: { match: { tournamentId: tournament.id, stage: "FINAL" } },
-      include: { qualifiedTeam: true }
-    })
-  ]);
+      }),
+      db.actualMatchResult.findMany({
+        where: {
+          match: { tournamentId: tournament.id, stage: { not: "GROUP" } }
+        },
+        include: {
+          qualifiedTeam: true,
+          match: true
+        }
+      })
+    ]
+  );
   const groupStandings = buildActualGroupStandings(groups);
   const allGroupsComplete = groupStandings.every((group) => group.standings);
   const qualifiedForR32 = allGroupsComplete
@@ -327,11 +359,31 @@ async function buildActualLeaderboardData() {
       awayGoals: result.awayGoals
     })),
     qualifiedForR32: [...qualifiedForR32, ...bestThirds],
-    champion: finalResult?.qualifiedTeamId
+    qualifiedForR16: getActualQualifiedTeamsFromStage(
+      actualKnockoutResults,
+      "R32"
+    ),
+    qualifiedForQF: getActualQualifiedTeamsFromStage(
+      actualKnockoutResults,
+      "R16"
+    ),
+    qualifiedForSF: getActualQualifiedTeamsFromStage(
+      actualKnockoutResults,
+      "QF"
+    ),
+    champion: getActualQualifiedTeamsFromStage(
+      actualKnockoutResults,
+      "FINAL"
+    )[0]?.teamId
       ? {
-          teamId: finalResult.qualifiedTeamId,
-          teamName:
-            finalResult.qualifiedTeam?.name ?? finalResult.qualifiedTeamId
+          teamId: getActualQualifiedTeamsFromStage(
+            actualKnockoutResults,
+            "FINAL"
+          )[0].teamId,
+          teamName: getActualQualifiedTeamsFromStage(
+            actualKnockoutResults,
+            "FINAL"
+          )[0].teamName
         }
       : null
   };
@@ -359,6 +411,18 @@ async function buildPredictionLeaderboardData(
           }))
         ]
       : [],
+    predictedQualifiedForR16: getPredictedQualifiedTeamsFromStage(
+      knockoutData?.matches ?? [],
+      "R32"
+    ),
+    predictedQualifiedForQF: getPredictedQualifiedTeamsFromStage(
+      knockoutData?.matches ?? [],
+      "R16"
+    ),
+    predictedQualifiedForSF: getPredictedQualifiedTeamsFromStage(
+      knockoutData?.matches ?? [],
+      "QF"
+    ),
     champion: knockoutData?.champion ?? null
   };
 }
@@ -428,8 +492,39 @@ function createEmptyDetails(): LeaderboardDetails {
     groupExactScore: [],
     groupOutcome: [],
     qualifiedForR32: [],
+    qualifiedForR16: [],
+    qualifiedForQF: [],
+    qualifiedForSF: [],
     champion: []
   };
+}
+
+function addQualifiedDetails({
+  actualTeams,
+  category,
+  description,
+  details,
+  points,
+  predictedTeams
+}: {
+  actualTeams: Array<{ teamId: string; teamName: string }>;
+  category: ScoreCategory;
+  description: string;
+  details: LeaderboardDetails;
+  points: number;
+  predictedTeams: Array<{ teamId: string; teamName: string }>;
+}) {
+  const predictedQualified = new Set(predictedTeams.map((team) => team.teamId));
+
+  for (const team of actualTeams) {
+    if (predictedQualified.has(team.teamId)) {
+      details[category].push({
+        label: team.teamName,
+        description,
+        points
+      });
+    }
+  }
 }
 
 function isCompleteScore(result: {
@@ -452,29 +547,35 @@ function getOutcome(homeGoals: number, awayGoals: number) {
 }
 
 async function buildActualScoringData(tournamentId: string) {
-  const [actualGroupResults, groups, finalResult] = await Promise.all([
-    db.actualMatchResult.findMany({
-      where: { match: { tournamentId, stage: "GROUP" } },
-      include: { match: true }
-    }),
-    db.group.findMany({
-      where: { tournamentId },
-      orderBy: { code: "asc" },
-      include: {
-        slots: {
-          orderBy: { slot: "asc" },
-          include: { team: true }
-        },
-        matches: {
-          where: { stage: "GROUP" },
-          include: { actualResult: true }
+  const [actualGroupResults, groups, actualKnockoutResults] = await Promise.all(
+    [
+      db.actualMatchResult.findMany({
+        where: { match: { tournamentId, stage: "GROUP" } },
+        include: { match: true }
+      }),
+      db.group.findMany({
+        where: { tournamentId },
+        orderBy: { code: "asc" },
+        include: {
+          slots: {
+            orderBy: { slot: "asc" },
+            include: { team: true }
+          },
+          matches: {
+            where: { stage: "GROUP" },
+            include: { actualResult: true }
+          }
         }
-      }
-    }),
-    db.actualMatchResult.findFirst({
-      where: { match: { tournamentId, stage: "FINAL" } }
-    })
-  ]);
+      }),
+      db.actualMatchResult.findMany({
+        where: { match: { tournamentId, stage: { not: "GROUP" } } },
+        include: {
+          qualifiedTeam: true,
+          match: true
+        }
+      })
+    ]
+  );
   const groupStandings = groups.map((group) => {
     const teams = group.slots.map(({ team }) => ({
       id: team.id,
@@ -553,7 +654,21 @@ async function buildActualScoringData(tournamentId: string) {
       awayGoals: result.awayGoals
     })),
     actualQualifiedForR32: [...directQualified, ...bestThirds],
-    actualChampionId: finalResult?.qualifiedTeamId ?? null
+    actualQualifiedForR16: getActualQualifiedTeamIdsFromStage(
+      actualKnockoutResults,
+      "R32"
+    ),
+    actualQualifiedForQF: getActualQualifiedTeamIdsFromStage(
+      actualKnockoutResults,
+      "R16"
+    ),
+    actualQualifiedForSF: getActualQualifiedTeamIdsFromStage(
+      actualKnockoutResults,
+      "QF"
+    ),
+    actualChampionId:
+      getActualQualifiedTeamIdsFromStage(actualKnockoutResults, "FINAL")[0] ??
+      null
   };
 }
 
@@ -583,6 +698,98 @@ async function buildPredictionScoringData(
           )
         ]
       : [],
+    predictedQualifiedForR16: getPredictedQualifiedTeamIdsFromStage(
+      knockoutData?.matches ?? [],
+      "R32"
+    ),
+    predictedQualifiedForQF: getPredictedQualifiedTeamIdsFromStage(
+      knockoutData?.matches ?? [],
+      "R16"
+    ),
+    predictedQualifiedForSF: getPredictedQualifiedTeamIdsFromStage(
+      knockoutData?.matches ?? [],
+      "QF"
+    ),
     predictedChampionId: knockoutData?.champion?.teamId ?? null
   };
+}
+
+function getActualQualifiedTeamsFromStage(
+  results: Array<{
+    qualifiedTeamId: string | null;
+    qualifiedTeam: { name: string } | null;
+    match: { stage: string };
+  }>,
+  stage: string
+) {
+  return results.flatMap((result) =>
+    result.match.stage === stage && result.qualifiedTeamId
+      ? [
+          {
+            teamId: result.qualifiedTeamId,
+            teamName: result.qualifiedTeam?.name ?? result.qualifiedTeamId
+          }
+        ]
+      : []
+  );
+}
+
+function getActualQualifiedTeamIdsFromStage(
+  results: Array<{
+    qualifiedTeamId: string | null;
+    match: { stage: string };
+  }>,
+  stage: string
+) {
+  return results.flatMap((result) =>
+    result.match.stage === stage && result.qualifiedTeamId
+      ? [result.qualifiedTeamId]
+      : []
+  );
+}
+
+function getPredictedQualifiedTeamsFromStage(
+  matches: Array<{
+    stage: string;
+    qualifiedTeamId: string | null;
+    homeTeamId: string | null;
+    awayTeamId: string | null;
+    homeTeamName: string | null;
+    awayTeamName: string | null;
+  }>,
+  stage: string
+) {
+  return matches.flatMap((match) => {
+    if (match.stage !== stage || !match.qualifiedTeamId) {
+      return [];
+    }
+
+    const teamName =
+      match.qualifiedTeamId === match.homeTeamId
+        ? match.homeTeamName
+        : match.qualifiedTeamId === match.awayTeamId
+          ? match.awayTeamName
+          : null;
+
+    return [
+      {
+        teamId: match.qualifiedTeamId,
+        teamName: teamName ?? match.qualifiedTeamId
+      }
+    ];
+  });
+}
+
+function getPredictedQualifiedTeamIdsFromStage(
+  matches: Array<{
+    stage: string;
+    qualifiedTeamId: string | null;
+  }>,
+  stage: string
+) {
+  return matches.flatMap((match) =>
+    match.stage === stage && match.qualifiedTeamId
+      ? [match.qualifiedTeamId]
+      : []
+  );
 }

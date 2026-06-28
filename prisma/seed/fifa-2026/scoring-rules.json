@@ -2,5 +2,8 @@
   "groupExactScore": 3,
   "groupOutcome": 1,
   "qualifiedForR32": 2,
-  "champion": 20
+  "qualifiedForR16": 3,
+  "qualifiedForQF": 4,
+  "qualifiedForSF": 5,
+  "champion": 10
 }
