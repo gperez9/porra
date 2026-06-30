@@ -16,6 +16,8 @@ describe("scoring engine", () => {
         { matchId: "M2", homeGoals: 2, awayGoals: 2 },
         { matchId: "M3", homeGoals: 1, awayGoals: 0 }
       ],
+      actualKnockoutResults: [],
+      predictedKnockoutResults: [],
       actualQualifiedForR32: ["A", "B", "C"],
       predictedQualifiedForR32: ["A", "C", "D"],
       actualQualifiedForR16: ["A", "B"],
@@ -43,6 +45,8 @@ describe("scoring engine", () => {
       rules: defaultScoringRules,
       actualGroupResults: [{ matchId: "M1", homeGoals: 3, awayGoals: 0 }],
       predictedGroupResults: [{ matchId: "M1", homeGoals: 3, awayGoals: 0 }],
+      actualKnockoutResults: [],
+      predictedKnockoutResults: [],
       actualQualifiedForR32: [],
       predictedQualifiedForR32: [],
       actualQualifiedForR16: [],
@@ -65,6 +69,8 @@ describe("scoring engine", () => {
       rules: defaultScoringRules,
       actualGroupResults: [],
       predictedGroupResults: [{ matchId: "M1", homeGoals: 3, awayGoals: 0 }],
+      actualKnockoutResults: [],
+      predictedKnockoutResults: [],
       actualQualifiedForR32: [],
       predictedQualifiedForR32: ["A"],
       actualQualifiedForR16: [],
@@ -77,6 +83,92 @@ describe("scoring engine", () => {
       predictedChampionId: "A"
     });
 
+    expect(score.totalPoints).toBe(0);
+  });
+
+  it("scores exact knockout results when the predicted fixture matches the actual fixture", () => {
+    const score = calculatePredictionScore({
+      rules: defaultScoringRules,
+      actualGroupResults: [],
+      predictedGroupResults: [],
+      actualKnockoutResults: [
+        {
+          matchId: "actual-m75",
+          matchNo: "M75",
+          homeTeamId: "NED",
+          awayTeamId: "MAR",
+          homeGoals: 1,
+          awayGoals: 1,
+          qualifiedTeamId: "MAR"
+        }
+      ],
+      predictedKnockoutResults: [
+        {
+          matchId: "predicted-m75",
+          matchNo: "M75",
+          homeTeamId: "NED",
+          awayTeamId: "MAR",
+          homeGoals: 1,
+          awayGoals: 1,
+          qualifiedTeamId: "MAR"
+        }
+      ],
+      actualQualifiedForR32: [],
+      predictedQualifiedForR32: [],
+      actualQualifiedForR16: [],
+      predictedQualifiedForR16: [],
+      actualQualifiedForQF: [],
+      predictedQualifiedForQF: [],
+      actualQualifiedForSF: [],
+      predictedQualifiedForSF: [],
+      actualChampionId: null,
+      predictedChampionId: null
+    });
+
+    expect(score.breakdown.groupExactScore).toEqual({ count: 1, points: 3 });
+    expect(score.totalPoints).toBe(defaultScoringRules.groupExactScore);
+  });
+
+  it("does not score exact knockout results for a different fixture with the same score", () => {
+    const score = calculatePredictionScore({
+      rules: defaultScoringRules,
+      actualGroupResults: [],
+      predictedGroupResults: [],
+      actualKnockoutResults: [
+        {
+          matchId: "actual-m75",
+          matchNo: "M75",
+          homeTeamId: "NED",
+          awayTeamId: "MAR",
+          homeGoals: 1,
+          awayGoals: 1,
+          qualifiedTeamId: "MAR"
+        }
+      ],
+      predictedKnockoutResults: [
+        {
+          matchId: "predicted-m75",
+          matchNo: "M75",
+          homeTeamId: "NED",
+          awayTeamId: "SCO",
+          homeGoals: 1,
+          awayGoals: 1,
+          qualifiedTeamId: "NED"
+        }
+      ],
+      actualQualifiedForR32: [],
+      predictedQualifiedForR32: [],
+      actualQualifiedForR16: [],
+      predictedQualifiedForR16: [],
+      actualQualifiedForQF: [],
+      predictedQualifiedForQF: [],
+      actualQualifiedForSF: [],
+      predictedQualifiedForSF: [],
+      actualChampionId: null,
+      predictedChampionId: null
+    });
+
+    expect(score.breakdown.groupExactScore).toEqual({ count: 0, points: 0 });
     expect(score.totalPoints).toBe(0);
   });
 });

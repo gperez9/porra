@@ -10,6 +10,11 @@ import type {
 import { getPredictionStatusLabel } from "@/domain/predictions/dashboardSummary";
 import { rankThirdPlacedTeams } from "@/domain/tournament/thirdPlacedTeams";
 import {
+  resolveKnockoutBracket,
+  type KnockoutTemplateMatch
+} from "@/domain/tournament/knockoutBracket";
+import { buildOfficialActualRoundOf32Matches } from "@/domain/tournament/officialActualRoundOf32";
+import {
   findPredictionGroupEditorData,
   findPredictionKnockoutEditorData
 } from "./predictions.repo";
@@ -61,6 +66,8 @@ export async function recalculateAllPredictionScores() {
           rules: activeScoringRules,
           predictedGroupResults: predictionData.predictedGroupResults,
           actualGroupResults: actualData.actualGroupResults,
+          predictedKnockoutResults: predictionData.predictedKnockoutResults,
+          actualKnockoutResults: actualData.actualKnockoutResults,
           predictedQualifiedForR32: predictionData.predictedQualifiedForR32,
           actualQualifiedForR32: actualData.actualQualifiedForR32,
           predictedQualifiedForR16: predictionData.predictedQualifiedForR16,
@@ -161,18 +168,22 @@ async function buildLeaderboardDetails(
   userId: string,
   predictionId: string
 ): Promise<LeaderboardDetails> {
-  const [actualData, predictionData, predictedGroupResults] = await Promise.all(
-    [
-      buildActualLeaderboardData(),
-      buildPredictionLeaderboardData(userId, predictionId),
-      db.predictedMatchResult.findMany({
-        where: { predictionId, match: { stage: "GROUP" } },
-        include: { match: true }
-      })
-    ]
-  );
+  const [actualData, predictionData, predictedGroupResults] = await Promise.all([
+    buildActualLeaderboardData(),
+    buildPredictionLeaderboardData(userId, predictionId),
+    db.predictedMatchResult.findMany({
+      where: { predictionId, match: { stage: "GROUP" } },
+      include: { match: true }
+    })
+  ]);
   const predictedGroupByMatchId = new Map(
     predictedGroupResults.map((result) => [result.matchId, result])
+  );
+  const predictedKnockoutByMatchNo = new Map(
+    predictionData.predictedKnockoutResults.map((result) => [
+      result.matchNo,
+      result
+    ])
   );
   const details = createEmptyDetails();
 
@@ -213,6 +224,33 @@ async function buildLeaderboardDetails(
         points: activeScoringRules.groupOutcome
       });
     }
+  }
+
+  for (const actual of actualData.knockoutResults) {
+    if (!isCompleteKnockoutScore(actual)) {
+      continue;
+    }
+
+    const predicted = predictedKnockoutByMatchNo.get(actual.matchNo);
+
+    if (
+      !predicted ||
+      !isCompleteScore(predicted) ||
+      !predicted.qualifiedTeamId ||
+      predicted.homeGoals !== actual.homeGoals ||
+      predicted.awayGoals !== actual.awayGoals ||
+      predicted.qualifiedTeamId !== actual.qualifiedTeamId ||
+      predicted.homeTeamId !== actual.homeTeamId ||
+      predicted.awayTeamId !== actual.awayTeamId
+    ) {
+      continue;
+    }
+
+    details.groupExactScore.push({
+      label: `${actual.matchNo}: ${actual.homeTeamName} ${actual.homeGoals}-${actual.awayGoals} ${actual.awayTeamName}`,
+      description: `Tu prediccion: ${predicted.homeGoals}-${predicted.awayGoals}`,
+      points: activeScoringRules.groupExactScore
+    });
   }
 
   addQualifiedDetails({
@@ -265,8 +303,13 @@ async function buildLeaderboardDetails(
 
 async function buildActualLeaderboardData() {
   const tournament = await requireCurrentTournament();
-  const [actualGroupResults, groups, actualKnockoutResults] = await Promise.all(
-    [
+  const [
+    actualGroupResults,
+    groups,
+    actualKnockoutResults,
+    knockoutMatches,
+    teams
+  ] = await Promise.all([
       db.actualMatchResult.findMany({
         where: { match: { tournamentId: tournament.id, stage: "GROUP" } },
         include: {
@@ -300,10 +343,22 @@ async function buildActualLeaderboardData() {
           qualifiedTeam: true,
           match: true
         }
+      }),
+      db.match.findMany({
+        where: { tournamentId: tournament.id, stage: { not: "GROUP" } },
+        orderBy: { order: "asc" }
+      }),
+      db.team.findMany({
+        where: { tournamentId: tournament.id }
       })
-    ]
-  );
+    ]);
   const groupStandings = buildActualGroupStandings(groups);
+  const actualKnockoutResolved = buildActualResolvedKnockoutResults(
+    knockoutMatches,
+    actualKnockoutResults,
+    teams
+  );
+  const teamById = new Map(teams.map((team) => [team.id, team]));
   const allGroupsComplete = groupStandings.every((group) => group.standings);
   const qualifiedForR32 = allGroupsComplete
     ? groupStandings.flatMap((group) =>
@@ -357,6 +412,21 @@ async function buildActualLeaderboardData() {
       awayTeamName: result.match.awayTeam?.shortName ?? result.match.awaySource,
       homeGoals: result.homeGoals,
       awayGoals: result.awayGoals
+    })),
+    knockoutResults: actualKnockoutResolved.map((result) => ({
+      matchId: result.matchId,
+      matchNo: result.matchNo,
+      homeTeamId: result.homeTeamId,
+      awayTeamId: result.awayTeamId,
+      homeTeamName: result.homeTeamId
+        ? (teamById.get(result.homeTeamId)?.shortName ?? result.homeTeamId)
+        : null,
+      awayTeamName: result.awayTeamId
+        ? (teamById.get(result.awayTeamId)?.shortName ?? result.awayTeamId)
+        : null,
+      homeGoals: result.homeGoals,
+      awayGoals: result.awayGoals,
+      qualifiedTeamId: result.qualifiedTeamId
     })),
     qualifiedForR32: [...qualifiedForR32, ...bestThirds],
     qualifiedForR16: getActualQualifiedTeamsFromStage(
@@ -423,7 +493,16 @@ async function buildPredictionLeaderboardData(
       knockoutData?.matches ?? [],
       "QF"
     ),
-    champion: knockoutData?.champion ?? null
+    champion: knockoutData?.champion ?? null,
+    predictedKnockoutResults: (knockoutData?.matches ?? []).map((match) => ({
+      matchId: match.id,
+      matchNo: match.matchNo,
+      homeTeamId: match.homeTeamId,
+      awayTeamId: match.awayTeamId,
+      homeGoals: match.homeGoals,
+      awayGoals: match.awayGoals,
+      qualifiedTeamId: match.qualifiedTeamId
+    }))
   };
 }
 
@@ -534,6 +613,28 @@ function isCompleteScore(result: {
   return result.homeGoals !== null && result.awayGoals !== null;
 }
 
+function isCompleteKnockoutScore(result: {
+  homeTeamId: string | null;
+  awayTeamId: string | null;
+  homeGoals: number | null;
+  awayGoals: number | null;
+  qualifiedTeamId: string | null;
+}): result is {
+  homeTeamId: string;
+  awayTeamId: string;
+  homeGoals: number;
+  awayGoals: number;
+  qualifiedTeamId: string;
+} {
+  return (
+    result.homeTeamId !== null &&
+    result.awayTeamId !== null &&
+    result.homeGoals !== null &&
+    result.awayGoals !== null &&
+    result.qualifiedTeamId !== null
+  );
+}
+
 function getOutcome(homeGoals: number, awayGoals: number) {
   if (homeGoals > awayGoals) {
     return "HOME";
@@ -547,35 +648,46 @@ function getOutcome(homeGoals: number, awayGoals: number) {
 }
 
 async function buildActualScoringData(tournamentId: string) {
-  const [actualGroupResults, groups, actualKnockoutResults] = await Promise.all(
-    [
-      db.actualMatchResult.findMany({
-        where: { match: { tournamentId, stage: "GROUP" } },
-        include: { match: true }
-      }),
-      db.group.findMany({
-        where: { tournamentId },
-        orderBy: { code: "asc" },
-        include: {
-          slots: {
-            orderBy: { slot: "asc" },
-            include: { team: true }
-          },
-          matches: {
-            where: { stage: "GROUP" },
-            include: { actualResult: true }
-          }
+  const [
+    actualGroupResults,
+    groups,
+    actualKnockoutResults,
+    knockoutMatches,
+    teams
+  ] = await Promise.all([
+    db.actualMatchResult.findMany({
+      where: { match: { tournamentId, stage: "GROUP" } },
+      include: { match: true }
+    }),
+    db.group.findMany({
+      where: { tournamentId },
+      orderBy: { code: "asc" },
+      include: {
+        slots: {
+          orderBy: { slot: "asc" },
+          include: { team: true }
+        },
+        matches: {
+          where: { stage: "GROUP" },
+          include: { actualResult: true }
         }
-      }),
-      db.actualMatchResult.findMany({
-        where: { match: { tournamentId, stage: { not: "GROUP" } } },
-        include: {
-          qualifiedTeam: true,
-          match: true
-        }
-      })
-    ]
-  );
+      }
+    }),
+    db.actualMatchResult.findMany({
+      where: { match: { tournamentId, stage: { not: "GROUP" } } },
+      include: {
+        qualifiedTeam: true,
+        match: true
+      }
+    }),
+    db.match.findMany({
+      where: { tournamentId, stage: { not: "GROUP" } },
+      orderBy: { order: "asc" }
+    }),
+    db.team.findMany({
+      where: { tournamentId }
+    })
+  ]);
   const groupStandings = groups.map((group) => {
     const teams = group.slots.map(({ team }) => ({
       id: team.id,
@@ -653,6 +765,11 @@ async function buildActualScoringData(tournamentId: string) {
       homeGoals: result.homeGoals,
       awayGoals: result.awayGoals
     })),
+    actualKnockoutResults: buildActualResolvedKnockoutResults(
+      knockoutMatches,
+      actualKnockoutResults,
+      teams
+    ),
     actualQualifiedForR32: [...directQualified, ...bestThirds],
     actualQualifiedForR16: getActualQualifiedTeamIdsFromStage(
       actualKnockoutResults,
@@ -690,6 +807,15 @@ async function buildPredictionScoringData(
       homeGoals: result.homeGoals,
       awayGoals: result.awayGoals
     })),
+    predictedKnockoutResults: (knockoutData?.matches ?? []).map((match) => ({
+      matchId: match.id,
+      matchNo: match.matchNo,
+      homeTeamId: match.homeTeamId,
+      awayTeamId: match.awayTeamId,
+      homeGoals: match.homeGoals,
+      awayGoals: match.awayGoals,
+      qualifiedTeamId: match.qualifiedTeamId
+    })),
     predictedQualifiedForR32: groupData?.qualificationSummary
       ? [
           ...groupData.qualificationSummary.direct.map((team) => team.teamId),
@@ -712,6 +838,75 @@ async function buildPredictionScoringData(
     ),
     predictedChampionId: knockoutData?.champion?.teamId ?? null
   };
+}
+
+function buildActualResolvedKnockoutResults(
+  knockoutMatches: Array<{
+    id: string;
+    matchNo: string;
+    stage: string;
+    homeSource: string;
+    awaySource: string;
+    order: number;
+  }>,
+  actualKnockoutResults: Array<{
+    matchId: string;
+    homeGoals: number | null;
+    awayGoals: number | null;
+    qualifiedTeamId: string | null;
+    match: { matchNo: string };
+  }>,
+  teams: Array<{
+    id: string;
+    fifaCode: string;
+  }>
+) {
+  const template = knockoutMatches.map((match) => ({
+    matchNo: match.matchNo,
+    stage: match.stage as KnockoutTemplateMatch["stage"],
+    homeSource: match.homeSource,
+    awaySource: match.awaySource,
+    order: match.order
+  }));
+  const roundOf32Matches = buildOfficialActualRoundOf32Matches(
+    template,
+    teams
+  );
+  const resolvedMatches = resolveKnockoutBracket(
+    template,
+    roundOf32Matches,
+    actualKnockoutResults.map((result) => ({
+      matchNo: result.match.matchNo,
+      qualifiedTeamId: result.qualifiedTeamId
+    }))
+  );
+  const matchRowByMatchNo = new Map(
+    knockoutMatches.map((match) => [match.matchNo, match])
+  );
+  const actualResultByMatchId = new Map(
+    actualKnockoutResults.map((result) => [result.matchId, result])
+  );
+
+  return resolvedMatches.map((match) => {
+    const matchRow = matchRowByMatchNo.get(match.matchNo);
+    const actualResult = matchRow
+      ? actualResultByMatchId.get(matchRow.id)
+      : undefined;
+    const hasUsableResult =
+      actualResult?.qualifiedTeamId &&
+      (actualResult.qualifiedTeamId === match.homeTeamId ||
+        actualResult.qualifiedTeamId === match.awayTeamId);
+
+    return {
+      matchId: matchRow?.id ?? match.matchNo,
+      matchNo: match.matchNo,
+      homeTeamId: match.homeTeamId,
+      awayTeamId: match.awayTeamId,
+      homeGoals: hasUsableResult ? (actualResult.homeGoals ?? null) : null,
+      awayGoals: hasUsableResult ? (actualResult.awayGoals ?? null) : null,
+      qualifiedTeamId: hasUsableResult ? actualResult.qualifiedTeamId : null
+    };
+  });
 }
 
 function getActualQualifiedTeamsFromStage(

@@ -7,10 +7,18 @@ export type ScorableMatchResult = {
   qualifiedTeamId?: string | null;
 };
 
+export type ScorableKnockoutMatchResult = ScorableMatchResult & {
+  matchNo: string;
+  homeTeamId: string | null;
+  awayTeamId: string | null;
+};
+
 export type PredictionScoringInput = {
   rules: ScoringRules;
   predictedGroupResults: ScorableMatchResult[];
   actualGroupResults: ScorableMatchResult[];
+  predictedKnockoutResults: ScorableKnockoutMatchResult[];
+  actualKnockoutResults: ScorableKnockoutMatchResult[];
   predictedQualifiedForR32: string[];
   actualQualifiedForR32: string[];
   predictedQualifiedForR16: string[];
@@ -41,6 +49,7 @@ export function calculatePredictionScore(
   const breakdown = createEmptyBreakdown();
 
   scoreGroupResults(input, breakdown);
+  scoreKnockoutExactScores(input, breakdown);
   scoreQualifiedTeams(
     input.predictedQualifiedForR32,
     input.actualQualifiedForR32,
@@ -116,6 +125,39 @@ function scoreGroupResults(
   }
 }
 
+function scoreKnockoutExactScores(
+  input: PredictionScoringInput,
+  breakdown: ScoreBreakdown
+) {
+  const predictedByMatchNo = new Map(
+    input.predictedKnockoutResults.map((result) => [result.matchNo, result])
+  );
+
+  for (const actual of input.actualKnockoutResults) {
+    if (!isCompleteKnockoutScore(actual)) {
+      continue;
+    }
+
+    const predicted = predictedByMatchNo.get(actual.matchNo);
+
+    if (!predicted || !isCompleteKnockoutScore(predicted)) {
+      continue;
+    }
+
+    if (!isSameKnockoutFixture(predicted, actual)) {
+      continue;
+    }
+
+    if (
+      predicted.homeGoals === actual.homeGoals &&
+      predicted.awayGoals === actual.awayGoals &&
+      predicted.qualifiedTeamId === actual.qualifiedTeamId
+    ) {
+      addScore(breakdown, "groupExactScore", input.rules.groupExactScore);
+    }
+  }
+}
+
 function scoreQualifiedTeams(
   predictedTeamIds: string[],
   actualTeamIds: string[],
@@ -170,6 +212,35 @@ function isCompleteScore(
   result: ScorableMatchResult
 ): result is ScorableMatchResult & { homeGoals: number; awayGoals: number } {
   return result.homeGoals !== null && result.awayGoals !== null;
+}
+
+function isCompleteKnockoutScore(
+  result: ScorableKnockoutMatchResult
+): result is ScorableKnockoutMatchResult & {
+  homeTeamId: string;
+  awayTeamId: string;
+  homeGoals: number;
+  awayGoals: number;
+  qualifiedTeamId: string;
+} {
+  return (
+    result.homeTeamId !== null &&
+    result.awayTeamId !== null &&
+    result.homeGoals !== null &&
+    result.awayGoals !== null &&
+    result.qualifiedTeamId !== null &&
+    result.qualifiedTeamId !== undefined
+  );
+}
+
+function isSameKnockoutFixture(
+  predicted: ScorableKnockoutMatchResult,
+  actual: ScorableKnockoutMatchResult
+) {
+  return (
+    predicted.homeTeamId === actual.homeTeamId &&
+    predicted.awayTeamId === actual.awayTeamId
+  );
 }
 
 function getOutcome(homeGoals: number, awayGoals: number) {
