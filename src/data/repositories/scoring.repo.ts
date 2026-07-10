@@ -76,6 +76,8 @@ export async function recalculateAllPredictionScores() {
           actualQualifiedForQF: actualData.actualQualifiedForQF,
           predictedQualifiedForSF: predictionData.predictedQualifiedForSF,
           actualQualifiedForSF: actualData.actualQualifiedForSF,
+          predictedThirdPlaceId: predictionData.predictedThirdPlaceId,
+          actualThirdPlaceId: actualData.actualThirdPlaceId,
           predictedChampionId: predictionData.predictedChampionId,
           actualChampionId: actualData.actualChampionId
         })
@@ -287,6 +289,18 @@ async function buildLeaderboardDetails(
   });
 
   if (
+    actualData.thirdPlace &&
+    predictionData.thirdPlace &&
+    actualData.thirdPlace.teamId === predictionData.thirdPlace.teamId
+  ) {
+    details.thirdPlace.push({
+      label: actualData.thirdPlace.teamName,
+      description: "Tercer clasificado acertado",
+      points: activeScoringRules.thirdPlace
+    });
+  }
+
+  if (
     actualData.champion &&
     predictionData.champion &&
     actualData.champion.teamId === predictionData.champion.teamId
@@ -441,6 +455,21 @@ async function buildActualLeaderboardData() {
       actualKnockoutResults,
       "QF"
     ),
+    thirdPlace: getActualQualifiedTeamsFromStage(
+      actualKnockoutResults,
+      "THIRD_PLACE"
+    )[0]?.teamId
+      ? {
+          teamId: getActualQualifiedTeamsFromStage(
+            actualKnockoutResults,
+            "THIRD_PLACE"
+          )[0].teamId,
+          teamName: getActualQualifiedTeamsFromStage(
+            actualKnockoutResults,
+            "THIRD_PLACE"
+          )[0].teamName
+        }
+      : null,
     champion: getActualQualifiedTeamsFromStage(
       actualKnockoutResults,
       "FINAL"
@@ -493,6 +522,11 @@ async function buildPredictionLeaderboardData(
       knockoutData?.matches ?? [],
       "QF"
     ),
+    thirdPlace:
+      getPredictedQualifiedTeamsFromStage(
+        knockoutData?.matches ?? [],
+        "THIRD_PLACE"
+      )[0] ?? null,
     champion: knockoutData?.champion ?? null,
     predictedKnockoutResults: (knockoutData?.matches ?? []).map((match) => ({
       matchId: match.id,
@@ -574,6 +608,7 @@ function createEmptyDetails(): LeaderboardDetails {
     qualifiedForR16: [],
     qualifiedForQF: [],
     qualifiedForSF: [],
+    thirdPlace: [],
     champion: []
   };
 }
@@ -783,6 +818,11 @@ async function buildActualScoringData(tournamentId: string) {
       actualKnockoutResults,
       "QF"
     ),
+    actualThirdPlaceId:
+      getActualQualifiedTeamIdsFromStage(
+        actualKnockoutResults,
+        "THIRD_PLACE"
+      )[0] ?? null,
     actualChampionId:
       getActualQualifiedTeamIdsFromStage(actualKnockoutResults, "FINAL")[0] ??
       null
@@ -836,6 +876,11 @@ async function buildPredictionScoringData(
       knockoutData?.matches ?? [],
       "QF"
     ),
+    predictedThirdPlaceId:
+      getPredictedQualifiedTeamIdsFromStage(
+        knockoutData?.matches ?? [],
+        "THIRD_PLACE"
+      )[0] ?? null,
     predictedChampionId: knockoutData?.champion?.teamId ?? null
   };
 }

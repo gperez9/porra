@@ -5,6 +5,7 @@ export type ScoringRules = {
   qualifiedForR16: number;
   qualifiedForQF: number;
   qualifiedForSF: number;
+  thirdPlace: number;
   champion: number;
 };
 
@@ -15,6 +16,7 @@ export type ScoreCategory =
   | "qualifiedForR16"
   | "qualifiedForQF"
   | "qualifiedForSF"
+  | "thirdPlace"
   | "champion";
 
 export const defaultScoringRules: ScoringRules = {
@@ -24,5 +26,6 @@ export const defaultScoringRules: ScoringRules = {
   qualifiedForR16: 3,
   qualifiedForQF: 4,
   qualifiedForSF: 5,
+  thirdPlace: 5,
   champion: 10
 };

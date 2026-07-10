@@ -27,6 +27,8 @@ export type PredictionScoringInput = {
   actualQualifiedForQF: string[];
   predictedQualifiedForSF: string[];
   actualQualifiedForSF: string[];
+  predictedThirdPlaceId: string | null;
+  actualThirdPlaceId: string | null;
   predictedChampionId: string | null;
   actualChampionId: string | null;
 };
@@ -78,6 +80,7 @@ export function calculatePredictionScore(
     input.rules.qualifiedForSF,
     breakdown
   );
+  scoreThirdPlace(input, breakdown);
   scoreChampion(input, breakdown);
 
   return {
@@ -187,6 +190,19 @@ function scoreChampion(
   }
 }
 
+function scoreThirdPlace(
+  input: PredictionScoringInput,
+  breakdown: ScoreBreakdown
+) {
+  if (
+    input.actualThirdPlaceId &&
+    input.predictedThirdPlaceId &&
+    input.actualThirdPlaceId === input.predictedThirdPlaceId
+  ) {
+    addScore(breakdown, "thirdPlace", input.rules.thirdPlace);
+  }
+}
+
 function createEmptyBreakdown(): ScoreBreakdown {
   return {
     groupExactScore: { count: 0, points: 0 },
@@ -195,6 +211,7 @@ function createEmptyBreakdown(): ScoreBreakdown {
     qualifiedForR16: { count: 0, points: 0 },
     qualifiedForQF: { count: 0, points: 0 },
     qualifiedForSF: { count: 0, points: 0 },
+    thirdPlace: { count: 0, points: 0 },
     champion: { count: 0, points: 0 }
   };
 }

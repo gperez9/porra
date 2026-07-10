@@ -12,6 +12,7 @@ const categoryLabels = {
   qualifiedForR16: "Octavos",
   qualifiedForQF: "Cuartos",
   qualifiedForSF: "Semifinales",
+  thirdPlace: "Tercer clasificado",
   champion: "Campeon"
 } as const;
 
