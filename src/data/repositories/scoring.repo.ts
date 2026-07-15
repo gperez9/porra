@@ -13,6 +13,7 @@ import {
   resolveKnockoutBracket,
   type KnockoutTemplateMatch
 } from "@/domain/tournament/knockoutBracket";
+import type { ScoreBreakdown } from "@/domain/scoring/scoringEngine";
 import { buildOfficialActualRoundOf32Matches } from "@/domain/tournament/officialActualRoundOf32";
 import {
   findPredictionGroupEditorData,
@@ -138,6 +139,11 @@ export async function findLeaderboard(): Promise<LeaderboardEntry[]> {
           }),
           buildLeaderboardDetails(prediction.userId, prediction.id)
         ]);
+      const liveBreakdown = buildBreakdownFromDetails(details);
+      const liveTotalPoints = Object.values(liveBreakdown).reduce(
+        (total, item) => total + item.points,
+        0
+      );
 
       return {
         predictionId: prediction.id,
@@ -147,8 +153,8 @@ export async function findLeaderboard(): Promise<LeaderboardEntry[]> {
           groupMatchesCompleted,
           knockoutMatchesCompleted
         }),
-        totalPoints: prediction.score?.totalPoints ?? 0,
-        breakdown: prediction.score?.breakdown ?? null,
+        totalPoints: liveTotalPoints,
+        breakdown: liveBreakdown as Prisma.JsonValue,
         details,
         calculatedAt: prediction.score?.calculatedAt ?? null
       };
@@ -627,6 +633,18 @@ function createEmptyDetails(): LeaderboardDetails {
     thirdPlace: [],
     champion: []
   };
+}
+
+function buildBreakdownFromDetails(details: LeaderboardDetails): ScoreBreakdown {
+  return Object.fromEntries(
+    Object.entries(details).map(([category, items]) => [
+      category,
+      {
+        count: items.length,
+        points: items.reduce((total, item) => total + item.points, 0)
+      }
+    ])
+  ) as ScoreBreakdown;
 }
 
 function addQualifiedDetails({
