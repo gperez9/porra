@@ -76,6 +76,8 @@ export async function recalculateAllPredictionScores() {
           actualQualifiedForQF: actualData.actualQualifiedForQF,
           predictedQualifiedForSF: predictionData.predictedQualifiedForSF,
           actualQualifiedForSF: actualData.actualQualifiedForSF,
+          predictedFinalists: predictionData.predictedFinalists,
+          actualFinalists: actualData.actualFinalists,
           predictedThirdPlaceId: predictionData.predictedThirdPlaceId,
           actualThirdPlaceId: actualData.actualThirdPlaceId,
           predictedChampionId: predictionData.predictedChampionId,
@@ -287,6 +289,14 @@ async function buildLeaderboardDetails(
     description: "Clasificado a semifinales",
     points: activeScoringRules.qualifiedForSF
   });
+  addQualifiedDetails({
+    details,
+    category: "finalists",
+    predictedTeams: predictionData.predictedFinalists,
+    actualTeams: actualData.finalists,
+    description: "Finalista",
+    points: activeScoringRules.finalists
+  });
 
   if (
     actualData.thirdPlace &&
@@ -455,6 +465,7 @@ async function buildActualLeaderboardData() {
       actualKnockoutResults,
       "QF"
     ),
+    finalists: getActualQualifiedTeamsFromStage(actualKnockoutResults, "SF"),
     thirdPlace: getActualQualifiedTeamsFromStage(
       actualKnockoutResults,
       "THIRD_PLACE"
@@ -521,6 +532,10 @@ async function buildPredictionLeaderboardData(
     predictedQualifiedForSF: getPredictedQualifiedTeamsFromStage(
       knockoutData?.matches ?? [],
       "QF"
+    ),
+    predictedFinalists: getPredictedQualifiedTeamsFromStage(
+      knockoutData?.matches ?? [],
+      "SF"
     ),
     thirdPlace:
       getPredictedQualifiedTeamsFromStage(
@@ -608,6 +623,7 @@ function createEmptyDetails(): LeaderboardDetails {
     qualifiedForR16: [],
     qualifiedForQF: [],
     qualifiedForSF: [],
+    finalists: [],
     thirdPlace: [],
     champion: []
   };
@@ -818,6 +834,10 @@ async function buildActualScoringData(tournamentId: string) {
       actualKnockoutResults,
       "QF"
     ),
+    actualFinalists: getActualQualifiedTeamIdsFromStage(
+      actualKnockoutResults,
+      "SF"
+    ),
     actualThirdPlaceId:
       getActualQualifiedTeamIdsFromStage(
         actualKnockoutResults,
@@ -875,6 +895,10 @@ async function buildPredictionScoringData(
     predictedQualifiedForSF: getPredictedQualifiedTeamIdsFromStage(
       knockoutData?.matches ?? [],
       "QF"
+    ),
+    predictedFinalists: getPredictedQualifiedTeamIdsFromStage(
+      knockoutData?.matches ?? [],
+      "SF"
     ),
     predictedThirdPlaceId:
       getPredictedQualifiedTeamIdsFromStage(

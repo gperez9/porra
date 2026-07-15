@@ -26,6 +26,8 @@ describe("scoring engine", () => {
       predictedQualifiedForQF: ["A"],
       actualQualifiedForSF: ["A"],
       predictedQualifiedForSF: ["B"],
+      actualFinalists: [],
+      predictedFinalists: [],
       actualThirdPlaceId: null,
       predictedThirdPlaceId: null,
       actualChampionId: "A",
@@ -38,6 +40,7 @@ describe("scoring engine", () => {
     expect(score.breakdown.qualifiedForR16).toEqual({ count: 1, points: 3 });
     expect(score.breakdown.qualifiedForQF).toEqual({ count: 1, points: 4 });
     expect(score.breakdown.qualifiedForSF).toEqual({ count: 0, points: 0 });
+    expect(score.breakdown.finalists).toEqual({ count: 0, points: 0 });
     expect(score.breakdown.thirdPlace).toEqual({ count: 0, points: 0 });
     expect(score.breakdown.champion).toEqual({ count: 1, points: 10 });
     expect(score.totalPoints).toBe(25);
@@ -58,6 +61,8 @@ describe("scoring engine", () => {
       predictedQualifiedForQF: [],
       actualQualifiedForSF: [],
       predictedQualifiedForSF: [],
+      actualFinalists: [],
+      predictedFinalists: [],
       actualThirdPlaceId: null,
       predictedThirdPlaceId: null,
       actualChampionId: null,
@@ -84,6 +89,8 @@ describe("scoring engine", () => {
       predictedQualifiedForQF: ["A"],
       actualQualifiedForSF: [],
       predictedQualifiedForSF: ["A"],
+      actualFinalists: [],
+      predictedFinalists: ["A"],
       actualThirdPlaceId: null,
       predictedThirdPlaceId: "A",
       actualChampionId: null,
@@ -128,6 +135,8 @@ describe("scoring engine", () => {
       predictedQualifiedForQF: [],
       actualQualifiedForSF: [],
       predictedQualifiedForSF: [],
+      actualFinalists: [],
+      predictedFinalists: [],
       actualThirdPlaceId: null,
       predictedThirdPlaceId: null,
       actualChampionId: null,
@@ -173,6 +182,8 @@ describe("scoring engine", () => {
       predictedQualifiedForQF: [],
       actualQualifiedForSF: [],
       predictedQualifiedForSF: [],
+      actualFinalists: [],
+      predictedFinalists: [],
       actualThirdPlaceId: null,
       predictedThirdPlaceId: null,
       actualChampionId: null,
@@ -198,6 +209,8 @@ describe("scoring engine", () => {
       predictedQualifiedForQF: [],
       actualQualifiedForSF: [],
       predictedQualifiedForSF: [],
+      actualFinalists: [],
+      predictedFinalists: [],
       actualThirdPlaceId: "CRO",
       predictedThirdPlaceId: "CRO",
       actualChampionId: "ARG",
@@ -207,5 +220,33 @@ describe("scoring engine", () => {
     expect(score.breakdown.thirdPlace).toEqual({ count: 1, points: 5 });
     expect(score.breakdown.champion).toEqual({ count: 0, points: 0 });
     expect(score.totalPoints).toBe(defaultScoringRules.thirdPlace);
+  });
+
+  it("scores seven points for each predicted finalist", () => {
+    const score = calculatePredictionScore({
+      rules: defaultScoringRules,
+      actualGroupResults: [],
+      predictedGroupResults: [],
+      actualKnockoutResults: [],
+      predictedKnockoutResults: [],
+      actualQualifiedForR32: [],
+      predictedQualifiedForR32: [],
+      actualQualifiedForR16: [],
+      predictedQualifiedForR16: [],
+      actualQualifiedForQF: [],
+      predictedQualifiedForQF: [],
+      actualQualifiedForSF: [],
+      predictedQualifiedForSF: [],
+      actualFinalists: ["ARG", "FRA"],
+      predictedFinalists: ["FRA", "BRA"],
+      actualThirdPlaceId: null,
+      predictedThirdPlaceId: null,
+      actualChampionId: "ARG",
+      predictedChampionId: "BRA"
+    });
+
+    expect(score.breakdown.finalists).toEqual({ count: 1, points: 7 });
+    expect(score.breakdown.champion).toEqual({ count: 0, points: 0 });
+    expect(score.totalPoints).toBe(defaultScoringRules.finalists);
   });
 });

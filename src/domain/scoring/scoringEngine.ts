@@ -27,6 +27,8 @@ export type PredictionScoringInput = {
   actualQualifiedForQF: string[];
   predictedQualifiedForSF: string[];
   actualQualifiedForSF: string[];
+  predictedFinalists: string[];
+  actualFinalists: string[];
   predictedThirdPlaceId: string | null;
   actualThirdPlaceId: string | null;
   predictedChampionId: string | null;
@@ -78,6 +80,13 @@ export function calculatePredictionScore(
     input.actualQualifiedForSF,
     "qualifiedForSF",
     input.rules.qualifiedForSF,
+    breakdown
+  );
+  scoreQualifiedTeams(
+    input.predictedFinalists,
+    input.actualFinalists,
+    "finalists",
+    input.rules.finalists,
     breakdown
   );
   scoreThirdPlace(input, breakdown);
@@ -211,6 +220,7 @@ function createEmptyBreakdown(): ScoreBreakdown {
     qualifiedForR16: { count: 0, points: 0 },
     qualifiedForQF: { count: 0, points: 0 },
     qualifiedForSF: { count: 0, points: 0 },
+    finalists: { count: 0, points: 0 },
     thirdPlace: { count: 0, points: 0 },
     champion: { count: 0, points: 0 }
   };
